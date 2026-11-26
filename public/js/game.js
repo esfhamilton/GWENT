@@ -224,7 +224,7 @@ function getCardAbilities(cardId) {
 
 function showCardDetail(cardId, description) {
     setCardStyle('cardDetailView', cardId);
-    document.getElementById('cardDetailInfo').innerHTML = `${description}<p class="cardDetailClose">Press Esc to close</p>`;
+    document.getElementById('cardDetailInfo').innerHTML = `${description}<p class="cardDetailClose">Press Esc or tap Cancel / close to close</p>`;
     document.getElementById('cardDetailInfo').style.display = 'block';
     document.getElementById('topMsg').innerHTML = '';
     document.getElementById('topMsg2').innerHTML = '';
@@ -1637,6 +1637,16 @@ function keyPressed(event) {
         }
     }
 }
+
+document.querySelector('.mobile-controls').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-game-key]');
+    if (!button || !factionId || (!handChosen && !hand.length) || gameEnded) return;
+    const keyCode = Number(button.dataset.gameKey);
+    if (keyCode === 13 && handChosen) return;
+    if (keyCode === 32 && myTurn && !switchTurnLock && !cardSelectedFlag &&
+        !window.confirm('Pass for the rest of this round?')) return;
+    keyPressed({ keyCode });
+});
 
 function cancelCardSelection() {
         document.getElementById('cardSelected').style.display = "none";

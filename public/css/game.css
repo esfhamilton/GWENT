@@ -7,6 +7,7 @@
     font-weight: 10;
 }
 
+
 html,
 body {
     height: 100%;
@@ -577,4 +578,76 @@ cardSmall:first-child:nth-last-child(3) ~ cardSmall {
 cardSmall:first-child:nth-last-child(4),
 cardSmall:first-child:nth-last-child(4) ~ cardSmall {
     margin-left: 20px;
+}
+
+.mobile-controls { display: none; }
+
+/* A compact viewport and a coarse primary pointer indicate a touch layout. */
+@media (pointer: coarse) and (max-width: 1000px) and (max-height: 850px) {
+    html, body { overflow: auto; }
+    body { display: block; padding-bottom: 190px; }
+    .board {
+        width: max(100vw, 760px);
+        overflow: hidden;
+    }
+    .board h3 { font-size: 1.1rem; }
+    .instructions, .leaderInstructions { display: none; }
+    .hand {
+        position: fixed;
+        z-index: 200;
+        left: 0;
+        bottom: 58px !important;
+        width: 100vw;
+        height: 130px;
+        padding: 5px 10px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        white-space: nowrap;
+        background: rgba(15, 10, 22, .94);
+        text-align: left;
+        -webkit-overflow-scrolling: touch;
+    }
+    .hand:empty { display: none !important; }
+    .hand .card, .hand .card:not(:first-child) {
+        float: none;
+        display: inline-block !important;
+        vertical-align: top;
+        width: 72px;
+        height: 120px;
+        margin: 0 5px 0 0;
+    }
+    .hand .card:hover, .hand .card:hover ~ .card { transform: none; }
+    .mobile-controls {
+        display: flex;
+        position: fixed;
+        z-index: 300;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        gap: 5px;
+        padding: 5px max(5px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+        overflow-x: auto;
+        background: #171020;
+    }
+    .mobile-controls button {
+        flex: 1 0 auto;
+        min-height: 44px;
+        padding: 5px 10px;
+        color: #fff;
+        background: #342647;
+        border: 1px solid #8d79a5;
+        border-radius: 6px;
+        font: 14px Arial, sans-serif;
+    }
+    .cardDetailView { position: fixed; top: 5%; height: 180px; width: 108px; }
+    .cardDetailInfo {
+        position: fixed;
+        top: 200px;
+        width: min(90vw, 480px);
+        max-height: 35vh;
+        overflow: auto;
+        padding: 10px;
+        background: #171020;
+        font-size: 1rem;
+    }
 }
