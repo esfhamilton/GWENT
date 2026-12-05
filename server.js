@@ -35,13 +35,13 @@ const validStrings = (value, max = 150) => Array.isArray(value) && value.length 
 function actionIsAuthorised(socket, SID, player = socket.player) {
     const room = roomId(SID);
     return (player === 'A' || player === 'B') &&
-        socket.roomId === room && socket.player === player && socket.rooms && socket.rooms[room];
+        socket.roomId === room && socket.player === player && socket.rooms.has(room);
 }
 
 function playersPresent(room) {
-    const members = io.sockets.adapter.rooms[room];
+    const members = io.sockets.adapter.rooms.get(room);
     if (!members) return false;
-    const players = Object.keys(members.sockets).map(id => io.sockets.sockets[id].player);
+    const players = Array.from(members, id => io.sockets.sockets.get(id).player);
     return players.includes('A') && players.includes('B');
 }
 function notifyPresence(room) {
@@ -69,9 +69,9 @@ function addOpenRoom(SID) {
 }
 
 function bindPlayer(socket, room, player) {
-    const members = io.sockets.adapter.rooms[room];
-    if (members) Object.keys(members.sockets).forEach(id => {
-        const old = io.sockets.sockets[id];
+    const members = io.sockets.adapter.rooms.get(room);
+    if (members) members.forEach(id => {
+        const old = io.sockets.sockets.get(id);
         if (old !== socket && old.player === player && old.roomId === room) {
             old.leave(room);
             old.roomId = undefined;
@@ -93,8 +93,7 @@ function cleanupRoom(SID) {
     delete roomIdleTimers[room];
     delete roomTokens[room];
     io.in(room).emit('roomExpired');
-    const members = io.sockets.adapter.rooms[room];
-    if (members) Object.keys(members.sockets).forEach(id => io.sockets.sockets[id].leave(room));
+    io.in(room).socketsLeave(room);
     delete startCheck[room + 'A'];
     delete startCheck[room + 'B'];
     delete redrawnCheck[room];
@@ -119,7 +118,7 @@ function scheduleRoomCleanup(SID) {
     const room = roomId(SID);
     if (roomCleanupTimers[room]) return;
     roomCleanupTimers[room] = setTimeout(() => {
-        if (!io.sockets.adapter.rooms[room]) cleanupRoom(room);
+        if (!io.sockets.adapter.rooms.has(room)) cleanupRoom(room);
         else delete roomCleanupTimers[room];
     }, ROOM_CLEANUP_DELAY_MS);
 }
@@ -149,7 +148,7 @@ io.on('connection', (socket) => {
     socket.on('joinRequest', (SID) => {
         const room = roomId(SID);
         if (socket.roomId) return rejectAction(socket);
-        if (!hasOpenRoom(room) || !io.sockets.adapter.rooms[room]) return socket.emit('invalidRoom', SID);
+        if (!hasOpenRoom(room) || !io.sockets.adapter.rooms.has(room)) return socket.emit('invalidRoom', SID);
         if (roomTokens[room].B) return socket.emit('full', SID);
         roomTokens[room].B = crypto.randomBytes(24).toString('hex');
         bindPlayer(socket, room, 'B');
@@ -195,7 +194,7 @@ io.on('connection', (socket) => {
     // Gets player details from client and stores them on server
     socket.on('playerDeck', (SID, leader, deck, faction) => {
         const room = roomId(SID);
-        if (!hasOpenRoom(room) || !socket.rooms[room] || typeof leader !== 'string' || leader.length > 100 ||
+        if (!hasOpenRoom(room) || !socket.rooms.has(room) || typeof leader !== 'string' || leader.length > 100 ||
             typeof faction !== 'string' || faction.length > 100 || !validStrings(deck)) return rejectAction(socket);
 
         if (!actionIsAuthorised(socket, room)) return rejectAction(socket);
@@ -365,12 +364,7 @@ io.on('connection', (socket) => {
 
             // Release both old sockets before their pages reload, so neither
             // reconnect is mistaken for a third player in a full room.
-            let room = io.sockets.adapter.rooms[roomIdValue];
-            if (room !== undefined) {
-                Object.keys(room.sockets).forEach((socketId) => {
-                    io.sockets.sockets[socketId].leave(roomIdValue);
-                });
-            }
+            io.in(roomIdValue).socketsLeave(roomIdValue);
         }
         else {
             socket.emit('rematchWaiting');
@@ -382,7 +376,7 @@ io.on('connection', (socket) => {
         // Give page refreshes time to reconnect, then release genuinely idle rooms.
         openRooms.forEach((SID) => {
             const room = roomId(SID);
-            if (!io.sockets.adapter.rooms[room]) scheduleRoomCleanup(room);
+            if (!io.sockets.adapter.rooms.has(room)) scheduleRoomCleanup(room);
         });
     });
 });

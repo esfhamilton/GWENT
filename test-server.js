@@ -65,6 +65,16 @@ async function main() {
     const f = await connect();
     reply = event(f, 'validRoom'); f.emit('createRequest');
     assert.strictEqual((await reply)[0], room, 'idle connected room expires and its ID is reusable');
+    const g = await connect();
+    reply = event(g, 'continue'); g.emit('joinRequest', room); await reply;
+    reply = event(f, 'playerAssignment'); f.emit('playerDeck', room, 'leader', ['card'], 'faction'); await reply;
+    reply = event(g, 'playerAssignment'); g.emit('playerDeck', room, 'leader', ['card'], 'faction'); await reply;
+    reply = event(f, 'rematchWaiting'); f.emit('playAgain', room, 'A'); await reply;
+    const fReady = event(f, 'rematchReady');
+    const gReady = event(g, 'rematchReady');
+    g.emit('playAgain', room, 'B');
+    await Promise.all([fReady, gReady]);
+    reply = event(f, 'invalidAction'); f.emit('passTurn', room); await reply;
     console.log('Socket validation, lifecycle and reconnect tests passed');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {

@@ -1,4 +1,5 @@
-const test = require('tape');
+const test = require('node:test');
+const assert = require('node:assert/strict');
 const got = require('got');
 const { spawn } = require('child_process');
 const deckRules = require('./public/js/deckRules');
@@ -29,7 +30,7 @@ function waitForServer(child, timeoutMs = 5000) {
     });
 }
 
-test('server starts and serves the client', async (t) => {
+test('server starts and serves the client', async () => {
     const child = spawn(process.execPath, ['server.js'], {
         env: { ...process.env, PORT: String(port) },
         stdio: 'ignore'
@@ -37,35 +38,28 @@ test('server starts and serves the client', async (t) => {
 
     try {
         const response = await waitForServer(child);
-        t.equal(response.statusCode, 200, 'index.html responds successfully');
-        t.ok(response.body.includes('GWENT'), 'index.html contains the application shell');
-    }
-    catch (error) {
-        t.fail(`server smoke test failed: ${error.message}`);
+        assert.equal(response.statusCode, 200, 'index.html responds successfully');
+        assert.ok(response.body.includes('GWENT'), 'index.html contains the application shell');
     }
     finally {
         child.kill();
     }
-
-    t.end();
 });
 
-test('All faction exposes every faction card and leader', (t) => {
+test('All faction exposes every faction card and leader', () => {
     const allFactionCards = deckRules.getFactionCardIds('ALL');
     const neutralCards = deckRules.getNeutralCardIds();
     const expectedFactionCardCount = deckRules.factions.reduce((total, faction) => total + faction.cardAmount, 0);
 
-    t.equal(deckRules.getLeaderIds('ALL').length, 16, 'all 16 leaders are available');
-    t.equal(allFactionCards.length, expectedFactionCardCount, 'every faction card is available');
-    t.equal(new Set(allFactionCards).size, allFactionCards.length, 'faction cards are not duplicated');
-    t.deepEqual(deckRules.getDeckFactionIds('ALL'), ['NR', 'NG', 'ST', 'MO'], 'all four card pools are used');
-    t.equal(neutralCards.length, 17, 'the neutral pool is included once');
-    t.equal(new Set(neutralCards).size, neutralCards.length, 'neutral limits are shared instead of duplicated per faction');
-    t.end();
+    assert.equal(deckRules.getLeaderIds('ALL').length, 16, 'all 16 leaders are available');
+    assert.equal(allFactionCards.length, expectedFactionCardCount, 'every faction card is available');
+    assert.equal(new Set(allFactionCards).size, allFactionCards.length, 'faction cards are not duplicated');
+    assert.deepEqual(deckRules.getDeckFactionIds('ALL'), ['NR', 'NG', 'ST', 'MO'], 'all four card pools are used');
+    assert.equal(neutralCards.length, 17, 'the neutral pool is included once');
+    assert.equal(new Set(neutralCards).size, neutralCards.length, 'neutral limits are shared instead of duplicated per faction');
 });
 
-test('All faction uses the separately selected perk', (t) => {
-    t.equal(deckRules.getGameplayFaction('ALL', 'NG'), 'NG', 'selected All perk is used for gameplay');
-    t.equal(deckRules.getGameplayFaction('MO', 'NR'), 'MO', 'standard factions keep their own perk');
-    t.end();
+test('All faction uses the separately selected perk', () => {
+    assert.equal(deckRules.getGameplayFaction('ALL', 'NG'), 'NG', 'selected All perk is used for gameplay');
+    assert.equal(deckRules.getGameplayFaction('MO', 'NR'), 'MO', 'standard factions keep their own perk');
 });
